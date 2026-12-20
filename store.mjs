@@ -18,6 +18,7 @@ import {
   zone,
   medals,
   relevant,
+  validOverviewUrl,
 } from "./common.mjs";
 import { seed } from "./seed.mjs";
 export const demo = process.env.ORACLE_MODE !== "live";
@@ -156,6 +157,11 @@ export function validate(e, ready) {
         e.form,
       ) && e.form.length <= 512,
       "Provide a valid Google Forms link.",
+    );
+  if (e.overviewUrl)
+    check(
+      validOverviewUrl(e.overviewUrl),
+      "Provide a Google Drive file sharing link for the overview PDF.",
     );
   if (ready) {
     check(

@@ -33,6 +33,7 @@ export const fields = {
   open: "Registration opens",
   close: "Registration closes",
   form: "Google Forms URL",
+  overviewUrl: "Full overview PDF (Google Drive URL)",
   registration: "Registration",
   limit: "Participant limit",
   instructions: "Registration instructions",
@@ -139,7 +140,7 @@ export function changes(a, b) {
   return Object.keys(fields).filter(
     (k) =>
       !["participants", "summary", "description"].includes(k) &&
-      (["banner", "form", "links"].includes(k)
+      (["banner", "form", "overviewUrl", "links"].includes(k)
         ? (a[k] || "") !== (b[k] || "")
         : String(a[k] || "")
             .trim()
@@ -207,6 +208,17 @@ function webLink(value) {
     return false;
   }
 }
+export function validOverviewUrl(value) {
+  if (!webLink(value)) return false;
+  const url = new URL(value);
+  if (url.origin !== "https://drive.google.com") return false;
+  if (/^\/file\/d\/[\w-]+(?:\/view|\/preview)?\/?$/.test(url.pathname))
+    return true;
+  return (
+    (url.pathname === "/open" || url.pathname === "/uc") &&
+    /^[\w-]+$/.test(url.searchParams.get("id") || "")
+  );
+}
 export function packet(
   e,
   kind = "publish",
@@ -266,6 +278,11 @@ export function packet(
       ? e.form
       : "";
   if (button) link("Register now", button, "📝");
+  const overview =
+    !result && !cancel && kind !== "finish" && validOverviewUrl(e.overviewUrl)
+      ? e.overviewUrl
+      : "";
+  if (overview) link("Full Overview", overview, "📄");
   function resources() {
     const lines = (e.links || "")
       .split(/\r?\n/)
@@ -389,6 +406,13 @@ export function packet(
             : button
               ? "Use the new registration button below."
               : "Registration link updated.",
+        );
+      } else if (k === "overviewUrl") {
+        add(
+          "📄 Full overview",
+          overview
+            ? "Open the updated PDF using the Full Overview button below."
+            : "Overview link removed.",
         );
       } else if (k === "links" && e.links) resources();
       else if (k === "registration")

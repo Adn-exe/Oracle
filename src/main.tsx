@@ -67,6 +67,7 @@ import {
   labels,
   packet,
   updateDetails,
+  validOverviewUrl,
   channelNames,
   time,
   plan,
@@ -1342,9 +1343,20 @@ function App() {
           (e[k] || e.results?.[k]) && k !== "banner" ? (
             <div key={k}>
               <small>{n}</small>
-              {k === "places"
-                ? placeLabel(e[k] || e.results[k])
-                : String(e[k] || e.results[k])}
+              {k === "places" ? (
+                placeLabel(e[k] || e.results[k])
+              ) : k === "overviewUrl" && validOverviewUrl(e[k]) ? (
+                <a
+                  className="text"
+                  href={e[k]}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open Full Overview <ExternalLink />
+                </a>
+              ) : (
+                String(e[k] || e.results[k])
+              )}
             </div>
           ) : null,
         )}
@@ -1427,7 +1439,7 @@ function App() {
       <Wrapper
         className={
           (useWrap ? "fieldWrap " : "") +
-          (type === "area" || k === "form" ? "full" : "")
+          (type === "area" || k === "form" || k === "overviewUrl" ? "full" : "")
         }
         key={k}
       >
@@ -1440,6 +1452,12 @@ function App() {
           <small>
             Enter one web address per line for resource buttons. Other text
             appears in the announcement.
+          </small>
+        )}
+        {k === "overviewUrl" && (
+          <small>
+            Optional. Set the PDF's Google Drive access to Anyone with the link
+            (Viewer), then paste its sharing link.
           </small>
         )}
         {choices ? (
@@ -1467,7 +1485,13 @@ function App() {
           <input
             type={type}
             min={type === "number" ? 0 : undefined}
-            placeholder={k === "form" ? "https://forms.gle/…" : ""}
+            placeholder={
+              k === "form"
+                ? "https://forms.gle/…"
+                : k === "overviewUrl"
+                  ? "https://drive.google.com/file/d/…/view"
+                  : ""
+            }
             value={v}
             onChange={(e) => change(e.target.value)}
           />
@@ -1571,6 +1595,7 @@ function App() {
             )}
             {block(
               "Additional Information",
+              input("overviewUrl", null, "url"),
               ...["prizes", "eligibility", "rules", "organizer", "links"].map(
                 (k) =>
                   k === "rules" ? (

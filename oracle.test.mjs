@@ -521,3 +521,45 @@ test("individual mention without a display name persists and only notifies selec
     } else assert(!payload.content);
   }
 });
+
+test("full overview PDF stays available independently of registration", async () => {
+  const { validOverviewUrl } = await import("./common.mjs");
+  const overviewUrl =
+    "https://drive.google.com/file/d/Abc_123/view?usp=sharing";
+  const e = { ...event, overviewUrl };
+  assert(validOverviewUrl(overviewUrl));
+  assert(validOverviewUrl("https://drive.google.com/open?id=Abc_123"));
+  assert(
+    !validOverviewUrl("https://drive.google.com.evil.example/file/d/Abc/view"),
+  );
+  assert(!validOverviewUrl("https://drive.google.com/drive/folders/Abc"));
+  assert.deepEqual(
+    packet(e)
+      .buttons.slice(0, 2)
+      .map((b) => b.label),
+    ["Register now", "Full Overview"],
+  );
+  assert.equal(packet(e).buttons[1].url, overviewUrl);
+  assert.deepEqual(
+    packet(e, "closure", {}, time(e, "close")).buttons.map((b) => b.label),
+    ["Full Overview"],
+  );
+  assert(!packet({ ...e, override: "Cancelled" }, "update", {}).buttons.length);
+  const edited = {
+    ...e,
+    overviewUrl: "https://drive.google.com/file/d/New_456/view",
+  };
+  const update = packet(edited, "update", updateDetails(e, edited));
+  assert(update.embed.fields.some((f) => f.name.includes("Full overview")));
+  assert(update.buttons.some((b) => b.url === edited.overviewUrl));
+  assert.throws(
+    () =>
+      change({
+        action: "save",
+        event: { ...e, overviewUrl: "https://example.com/fake.pdf" },
+      }),
+    /Google Drive/,
+  );
+  const id = change({ action: "save", event: e });
+  assert.equal(get(id).overviewUrl, overviewUrl);
+});
