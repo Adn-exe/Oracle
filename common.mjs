@@ -24,6 +24,7 @@ export const fields = {
   description: "Full description",
   banner: "Banner",
   category: "Category",
+  mode: "Event mode",
   format: "Event format",
   places: "Awarded places",
   venue: "Venue or meeting link",
@@ -277,12 +278,12 @@ export function packet(
     webLink(e.form)
       ? e.form
       : "";
-  if (button) link("Register now", button, "📝");
   const overview =
     !result && !cancel && kind !== "finish" && validOverviewUrl(e.overviewUrl)
       ? e.overviewUrl
       : "";
   if (overview) link("Full Overview", overview, "📄");
+  if (button) link("Register now", button, "📝");
   function resources() {
     const lines = (e.links || "")
       .split(/\r?\n/)
@@ -449,7 +450,7 @@ export function packet(
       );
   } else if (kind === "publish") {
     description = [
-      [regLabel, e.category, e.format].filter(Boolean).join("  ·  "),
+      [regLabel, e.category, e.format, e.mode].filter(Boolean).join("  ·  "),
       e.summary,
       e.description,
     ]
@@ -460,7 +461,7 @@ export function packet(
     venue();
     if (e.format && placeLabel(e.places))
       add("🏅 Awarded places", placeLabel(e.places));
-    pair(["🏆 Rewards", e.prizes], ["👥 Capacity", e.limit]);
+    pair(["🏆 Rewards", e.prizes], ["👥 Participant limit", e.limit]);
     const guidelines = [e.rules, e.instructions]
       .filter(Boolean)
       .map((s) => "• " + s)

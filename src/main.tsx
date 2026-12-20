@@ -1463,6 +1463,7 @@ function App() {
         {choices ? (
           <HoverDropdown
             value={v}
+            placeholder={k === "mode" ? "Choose Online or Offline" : undefined}
             onChange={(val) => change(val)}
             options={choices.map((x) => ({
               value: x,
@@ -1490,7 +1491,9 @@ function App() {
                 ? "https://forms.gle/…"
                 : k === "overviewUrl"
                   ? "https://drive.google.com/file/d/…/view"
-                  : ""
+                  : k === "limit"
+                    ? "Optional · no limit"
+                    : ""
             }
             value={v}
             onChange={(e) => change(e.target.value)}
@@ -1551,10 +1554,9 @@ function App() {
               "Basic Information",
               input("title"),
               input("category", categories),
+              input("mode", ["Online", "Offline"]),
               !edit.results && <FormatFields value={edit} onChange={A} />,
               input("summary", null, "area"),
-              input("description", null, "area"),
-              input("venue"),
               update &&
                 !edit.results &&
                 input("override", ["", ...states.slice(1)]),
@@ -1588,10 +1590,6 @@ function App() {
                 addLabel="Add instruction"
                 placeholder="Instruction"
               />,
-              input("participants", null, "number"),
-              <p>
-                Enter totals manually. Oracle does not read form responses.
-              </p>,
             )}
             {block(
               "Additional Information",

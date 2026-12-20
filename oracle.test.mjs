@@ -537,9 +537,9 @@ test("full overview PDF stays available independently of registration", async ()
     packet(e)
       .buttons.slice(0, 2)
       .map((b) => b.label),
-    ["Register now", "Full Overview"],
+    ["Full Overview", "Register now"],
   );
-  assert.equal(packet(e).buttons[1].url, overviewUrl);
+  assert.equal(packet(e).buttons[0].url, overviewUrl);
   assert.deepEqual(
     packet(e, "closure", {}, time(e, "close")).buttons.map((b) => b.label),
     ["Full Overview"],
@@ -562,4 +562,24 @@ test("full overview PDF stays available independently of registration", async ()
   );
   const id = change({ action: "save", event: e });
   assert.equal(get(id).overviewUrl, overviewUrl);
+});
+
+test("event mode is stored and announced alongside participant limit", () => {
+  for (const mode of ["Online", "Offline"]) {
+    const e = { ...event, mode, limit: 90 };
+    const id = change({ action: "save", event: e });
+    assert.equal(get(id).mode, mode);
+    assert.equal(get(id).limit, 90);
+    const p = packet(get(id));
+    assert(p.embed.description.includes(mode));
+    assert(
+      p.embed.fields.some(
+        (f) => f.name.includes("Participant limit") && f.value === "90",
+      ),
+    );
+  }
+  assert.throws(
+    () => validate({ ...event, mode: "Unknown" }, true),
+    /Online or Offline/,
+  );
 });

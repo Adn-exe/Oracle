@@ -144,6 +144,10 @@ export function validate(e, ready) {
       (!e.override || states.slice(1).includes(e.override)),
     "Invalid category or status.",
   );
+  check(
+    !e.mode || ["Online", "Offline"].includes(e.mode),
+    "Choose Online or Offline for the event mode.",
+  );
   if (e.open || e.close || e.start || e.end)
     check(
       ["open", "close", "start", "end"].every(
