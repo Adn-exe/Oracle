@@ -828,7 +828,7 @@ function App() {
           }
         }}
       >
-        <img src="/oracle.svg" width="54" />
+        <img src="/oracle-logo.png" width="54" />
         <h1>Sign in to Oracle</h1>
         <input name="name" placeholder="Username" required />
         <input
@@ -1244,7 +1244,7 @@ function App() {
                   {demo ? "Simulated delivery" : "Discord automation"}
                 </small>
               </div>
-              <img src="/oracle.svg" />
+              <img src="/oracle-logo.png" />
               <ArrowUpRight />
             </button>
             {panel(
@@ -2008,7 +2008,7 @@ function App() {
       {mobile && <div className="scrim" onClick={() => M(false)} />}
       <aside>
         <button className="brand" onClick={() => go(0)}>
-          <img src="/oracle.svg" />
+          <img src="/oracle-logo.png" />
           Oracle
         </button>
         <button className="workspace" onClick={() => go(6)}>
@@ -2054,7 +2054,7 @@ function App() {
             <PanelLeft />
           </button>
           <button className="mobilebrand" onClick={() => go(0)}>
-            <img src="/oracle.svg" width="28" />
+            <img src="/oracle-logo.png" width="28" />
             Oracle
           </button>
           <span className="crumb">

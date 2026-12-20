@@ -106,6 +106,13 @@ aside {
 .brand img {
   width: 38px;
 }
+.brand img,
+.mobilebrand img,
+.login > img,
+.discord strong img,
+.bot img {
+  border-radius: 50%;
+}
 .workspace,
 .profile {
   justify-content: flex-start;

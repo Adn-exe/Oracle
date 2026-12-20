@@ -17,6 +17,7 @@ const types = {
   css: "text/css",
   js: "text/javascript",
   svg: "image/svg+xml",
+  png: "image/png",
   woff2: "font/woff2",
 };
 export async function handler(req, res) {
@@ -135,7 +136,7 @@ export async function handler(req, res) {
       res.setHeader("Content-Type", data.slice(5, data.indexOf(";")));
       return res.end(Buffer.from(data.split(",")[1], "base64"));
     }
-    const file = /^\/(assets\/)?[\w.-]+\.(js|css|woff2|svg)$/.test(path)
+    const file = /^\/(assets\/)?[\w.-]+\.(js|css|woff2|svg|png)$/.test(path)
       ? path
       : "/index.html";
     const buf = await readFile("dist" + file);

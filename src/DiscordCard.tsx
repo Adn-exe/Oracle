@@ -56,7 +56,7 @@ export function DiscordCard({ message, at }) {
       style={{ "--accent": accent } as React.CSSProperties}
     >
       <strong>
-        <img src="/oracle.svg" width="26" alt="" />
+        <img src="/oracle-logo.png" width="26" alt="" />
         Oracle <em>APP</em>
       </strong>
       {message.content && (
@@ -66,7 +66,7 @@ export function DiscordCard({ message, at }) {
       )}
       <article>
         <div className="dcAuthor">
-          <img src={embed.author.icon_url || "/oracle.svg"} alt="" />
+          <img src={embed.author.icon_url || "/oracle-logo.png"} alt="" />
           {embed.author.name}
         </div>
         <h3>{embed.title || "Untitled event"}</h3>
