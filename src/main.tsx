@@ -1460,6 +1460,12 @@ function App() {
             (Viewer), then paste its sharing link.
           </small>
         )}
+        {k === "open" && (
+          <small>
+            Choose when registration begins, or leave empty to open upon
+            publication.
+          </small>
+        )}
         {choices ? (
           <HoverDropdown
             value={v}
@@ -1474,6 +1480,7 @@ function App() {
           <CalendarPicker
             value={v}
             includeTime
+            placeholder={k === "open" ? "Choose registration start" : undefined}
             onChange={(val) => change(val)}
           />
         ) : type === "area" ? (

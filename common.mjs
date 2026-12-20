@@ -31,8 +31,8 @@ export const fields = {
   start: "Event start",
   end: "Event end",
   zone: "Time zone",
-  open: "Registration opens",
-  close: "Registration closes",
+  open: "Registration start date & time",
+  close: "Registration deadline",
   form: "Google Forms URL",
   overviewUrl: "Full overview PDF (Google Drive URL)",
   registration: "Registration",
@@ -308,12 +308,17 @@ export function packet(
           : "";
   const details = () =>
     pair(["📅 Starts", stamp("start")], ["🏁 Ends", stamp("end")]);
-  const deadline = () => {
-    const k = reg === "Upcoming" ? "open" : "close";
-    if (reg && reg !== "Closed" && stamp(k))
+  const deadline = (includeStart = false) => {
+    if (!reg || reg === "Closed") return;
+    if ((includeStart || reg === "Upcoming") && stamp("open"))
       add(
-        k === "open" ? "📝 Registration opens" : "⏳ Registration deadline",
-        stamp(k) + " · " + stamp(k, "R"),
+        "📝 Registration starts",
+        stamp("open") + (reg === "Upcoming" ? " · " + stamp("open", "R") : ""),
+      );
+    if (stamp("close"))
+      add(
+        "⏳ Registration deadline",
+        stamp("close") + " · " + stamp("close", "R"),
       );
   };
   const venue = () => add("📍 Venue", e.venue);
@@ -457,7 +462,7 @@ export function packet(
       .filter(Boolean)
       .join("\n\n");
     details();
-    deadline();
+    deadline(true);
     venue();
     if (e.format && placeLabel(e.places))
       add("🏅 Awarded places", placeLabel(e.places));

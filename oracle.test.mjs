@@ -583,3 +583,21 @@ test("event mode is stored and announced alongside participant limit", () => {
     /Online or Offline/,
   );
 });
+
+test("scheduled registration shows opening time and deadline, then enables registration", () => {
+  const e = { ...event, published: Date.now(), open: date(1) };
+  const before = packet(e, "publish", {}, time(e, "open") - 1000);
+  assert(
+    before.embed.fields.some((f) => f.name.includes("Registration starts")),
+  );
+  assert(
+    before.embed.fields.some((f) => f.name.includes("Registration deadline")),
+  );
+  assert.equal(before.button, "");
+  assert(plan(e).some((j) => j.kind === "opening" && j.at === time(e, "open")));
+  const opened = packet(e, "publish", {}, time(e, "open"));
+  assert.equal(opened.button, e.form);
+  assert(
+    opened.embed.fields.some((f) => f.name.includes("Registration starts")),
+  );
+});
