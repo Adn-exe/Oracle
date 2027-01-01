@@ -1,67 +1,63 @@
-# Oracle · Ascend Society
+# Oracle
 
-Oracle manages events from a React and TypeScript dashboard. A single Node process serves the built frontend, stores data in SQLite and runs the Discord delivery queue. Keep that process running for scheduled delivery.
+Oracle is an event management dashboard and Discord delivery worker built for Ascend Society. A single Node.js process serves the React and TypeScript frontend, persists state in SQLite, runs a scheduled job queue over the Discord REST API, and maintains bot presence over the Discord Gateway.
 
-## Local demo
+It runs in two modes: a local demo mode with simulated deliveries and sample data, and a live mode backed by a separate database that posts embeds, banners, reminders, updates, and competition results directly to Discord channels.
 
-Use Node 24.2+ with npm. Run `npm ci` and then `npm run demo`. Open http://127.0.0.1:4173. After the first build, use `npm start` to restart or `npm run build` to rebuild the frontend.
+## Notable techniques
 
-The default demo binds to loopback, signs in a sample administrator, and simulates Discord posts. Anyone with access to the local demo can edit its sample data. Never expose it through a proxy. Sample registration links are placeholders. Live mode uses a separate, initially empty database.
+- **Persistent job queue with idempotency and rate-limit backoff** ([worker.mjs](./worker.mjs), [store.mjs](./store.mjs)): Jobs live in SQLite with a partial unique index to prevent duplicate reminders. Outgoing requests include a job-derived `nonce` with `enforce_nonce: true`, honor Discord `429` `Retry-After` headers, and check whether Discord returned an empty `embeds` array (which happens silently when a bot lacks `Embed Links` in a channel with attachments).
+- **Multipart uploads without third-party HTTP libraries** ([worker.mjs](./worker.mjs)): Event banners stored in SQLite are attached directly via [`FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData) and [`Blob`](https://developer.mozilla.org/en-US/docs/Web/API/Blob) and referenced inside the embed with `attachment://` URLs. Requests use [`AbortSignal.timeout()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) to avoid hanging the queue worker.
+- **Hardened Discord lookups** ([members.mjs](./members.mjs), [discover.mjs](./discover.mjs)): Helper calls to Discord's REST API pass `redirect: "error"` to [`fetch()`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) so credentials are never forwarded across unexpected redirects.
+- **Zero-dependency Gateway presence** ([presence.mjs](./presence.mjs)): Connects to `wss://gateway.discord.gg/?v=10&encoding=json` using Node's native [`WebSocket`](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket) implementation with `intents: 0` (no privileged intents required), manages heartbeats and sequence numbers, handles fatal close codes cleanly, and reconnects with exponential backoff.
+- **Password hashing and session protection** ([account.mjs](./account.mjs), [server.mjs](./server.mjs)): Admin and viewer passwords are hashed with `crypto.scryptSync` and checked with `crypto.timingSafeEqual`. Sessions use `HttpOnly`, `SameSite=Strict` cookies (with `Secure` enabled outside local HTTP), same-origin `POST` validation, basic per-IP login throttling, and a restrictive [`Content-Security-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) header.
+- **Browser-native time zone list** ([src/main.tsx](./src/main.tsx)): The event editor populates time zone options dynamically via [`Intl.supportedValuesOf('timeZone')`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/supportedValuesOf) instead of shipping a hardcoded dataset.
+- **Inline image encoding** ([src/main.tsx](./src/main.tsx)): Event banners and result photos are read client-side with [`FileReader`](https://developer.mozilla.org/en-US/docs/Web/API/FileReader), uploaded inside JSON payloads, and served back from SQLite through `/media/<id>`.
+- **Popover overflow control with `:has()`** ([src/style.css](./src/style.css)): Cards and dialogs keep `overflow: hidden` for clean rounded corners and switch to `overflow: visible` via the CSS [`:has()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:has) selector whenever a custom dropdown or calendar popover is open.
+- **Dark-mode typography and alignment** ([src/style.css](./src/style.css)): Uses [`color-scheme: dark`](https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme) for native dark surfaces and [`font-variant-numeric: tabular-nums`](https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-numeric) inside numeric reminder and time-picker inputs so digits don't shift while editing.
+- **Safe module imports for testing** ([server.mjs](./server.mjs), [discover.mjs](./discover.mjs)): Entrypoint startup code is gated behind [`import.meta.main`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import.meta), allowing [`oracle.test.mjs`](./oracle.test.mjs) to invoke HTTP handlers directly without binding a port or opening a WebSocket.
+- **Shared validation and domain logic** ([common.mjs](./common.mjs), [podium.mjs](./podium.mjs)): Event lifecycle status, reminder scheduling, embed packet assembly, and result normalization are shared between the browser bundle and the Node worker.
 
-## Live setup
+## Libraries and runtime features of interest
 
-1. Create or choose the official Oracle bot in the [Discord Developer Portal](https://discord.com/developers/applications). Install it on the Ascend Society server with View Channel, Send Messages, Embed Links and Attach Files for the intended channels. The Discord account determines the visible bot name and avatar. This worker sends outbound REST messages and does not maintain gateway presence.
-2. Generate an account record. In zsh, use the following commands so your password stays out of command history.
+- **[Node.js built-in SQLite (`node:sqlite`)](https://nodejs.org/api/sqlite.html)**: Uses `DatabaseSync` with WAL mode (`PRAGMA journal_mode=WAL`) and a 5-second busy timeout—no native addons like `better-sqlite3` required.
+- **[Node.js test runner (`node:test`)](https://nodejs.org/api/test.html)**: Runs isolated SQLite and mocked Discord tests in [`oracle.test.mjs`](./oracle.test.mjs) with `node:assert/strict` and zero test frameworks.
+- **Node `--env-file-if-exists=.env`**: Loads environment variables directly in the [`package.json`](./package.json) start script without `dotenv`.
+- **[Luxon](https://moment.github.io/luxon/)**: Handles timezone-aware ISO parsing, relative timestamps, and calendar math for both the UI and scheduler.
+- **[Inter Variable](https://fonts.google.com/specimen/Inter) via [`@fontsource-variable/inter`](https://fontsource.org/fonts/inter)**: Self-hosted variable font bundled locally into the build so the app avoids external font requests and satisfies its strict CSP.
+- **[Lucide React](https://lucide.dev/guide/packages/lucide-react)**: Provides tree-shakable SVG icons across the dashboard.
+- **[React 19](https://react.dev/)**, **[TypeScript](https://www.typescriptlang.org/)**, and **[Vite 8](https://vite.dev/)**: Power the frontend build and type checking.
 
-   ```sh
-   read -rs 'PASSWORD?Choose an admin password of at least 12 characters: '
-   PASSWORD="$PASSWORD" node account.mjs admin admin
-   unset PASSWORD
-   ```
+## Project structure
 
-   Copy the single-line JSON into ORACLE_USERS. For read-only users, use `node account.mjs username viewer` with PASSWORD set as above and merge the JSON objects under unique usernames.
-3. Set the following environment variables on the host or in a private .env file. Keep credentials out of source control and frontend builds.
+```text
+Oracle/
+├── branding/
+├── data/
+├── dist/
+├── public/
+├── src/
+├── .gitignore
+├── account.mjs
+├── artwork.mjs
+├── common.mjs
+├── discover.mjs
+├── index.html
+├── members.mjs
+├── oracle.test.mjs
+├── package-lock.json
+├── package.json
+├── podium.mjs
+├── presence.mjs
+├── seed.mjs
+├── server.mjs
+├── store.mjs
+├── tsconfig.json
+└── worker.mjs
+```
 
-   ```dotenv
-   ORACLE_MODE=live
-   ORACLE_USERS='replace with the account JSON'
-   DISCORD_BOT_TOKEN=replace_with_bot_token
-   DATA_DIR=./data
-   HOST=127.0.0.1
-   PORT=4173
-   ```
-
-4. Run `npm ci`, `npm run build` and `npm start` on a single always-on instance with persistent writable storage at DATA_DIR. Use HTTPS behind a reverse proxy that forwards the original Host header. For local HTTP testing only, set LOCAL_HTTP=1. Use HOST=0.0.0.0 only when needed inside a protected hosting environment. Sessions expire after eight hours or a server restart. Back up the SQLite database with a consistent SQLite backup or stop the process before copying the whole directory.
-5. Sign in and enter channel IDs under Discord Configuration. The picker lists only announcements, event-news, after-hours, test, weekly-challenges, event-signups, help-desk and hall-of-fame. Run `node --env-file=.env discover.mjs` to check name matches in the server containing the configured announcements ID. Add `--save` to import unique matches after reviewing them. Use a private test channel to verify permissions before announcing to members. Live publishing contacts Discord immediately when a job becomes due.
-
-## Workflow
-
-- Choose Create Event. Enter schedule times in the selected event zone, which defaults to Asia/Kolkata. Job logs use IST. Google Forms URLs are supplied by an administrator. Oracle validates their format only. It neither reads submissions nor enforces a response limit. Participant counts are manual.
-- Select a channel in the preview for every announcement, update or results post. Automatic reminders follow the announcement unless you choose another destination. Discord channel IDs are saved with each job so later configuration changes cannot silently redirect scheduled messages.
-- To reroute a pending message, select Change channel in Scheduled Notifications. To move all future reminders, edit the event, choose the Automatic reminders destination and save. For legacy jobs marked No channel selected, choose a destination before delivery. Failed deliveries require a channel selection before retry.
-- Save a draft or preview the announcement and choose immediate or scheduled publication. Cancel a pending publication from Event Details. Reminders are created after the announcement succeeds. Only future triggers are queued.
-- Edit a published event to announce important changes, schedule an update or save quietly. To postpone, change the dates and include a note. To cancel, set Status to Cancelled. To return to time-based status, select Automatic.
-- Publish Results marks the event completed and queues the result. Review failed posts in Announcement History. Click a revision in Recent Activity to inspect stored event information.
-- The preview uses the outgoing embed data. Discord controls final rendering, Markdown, timestamps and link styling.
-
-## Reliability and verification
-
-Run `npm test` for isolated SQLite and mocked Discord tests. Queue records, message IDs, revisions and uploaded images persist in the database. The worker respects rate limits, retries temporary failures and uses a stable Discord nonce per job. Discord only deduplicates recent nonces. If delivery is interrupted mid-request, the job is flagged for review. Check the channel before retrying an ambiguous failure. Run one worker per database.
-
-See the [Discord message API](https://docs.discord.com/developers/resources/message) and [rate limits](https://docs.discord.com/developers/topics/rate-limits).
-
-## Discord cards
-
-Oracle uses the same message templates for the worker and dashboard. To refresh the Ascend Society icon after it changes, run `node --env-file=.env discover.mjs --logo`. This looks up the server for the configured announcements channel and stores its icon URL in SQLite.
-
-Enter one HTTP or HTTPS resource URL per line. Oracle turns standalone URLs into link buttons within Discord's five-button row limit. Remaining lines appear as text. Preview a queued message with the eye button in Scheduled Notifications. Previews estimate countdowns at send time. Each Discord client controls line breaks, field wrapping, timestamps and theme.
-
-Banner edits can be announced without a custom note. Date edits retain previous timestamps for comparison. Changes to descriptions alone still need a note to send an update. Previously delivered messages are unchanged.
-
-## Individual and team winners
-
-Select Individual or Team in Basic Information and choose one, two or three awarded places. The announcement shows the format and awarded places. No podium omits those details from the announcement. The results editor starts with the event's settings and can adjust them before posting.
-
-Use Publish Results to search for members by username, server nickname, Discord user ID or a pasted mention. Choose a single person per individual place or enter a team name and select multiple teammates. Name-only entries are supported. Reducing the number of places excludes hidden ranks and their members from the saved results and notification.
-
-Notify selected members is enabled by default. Oracle includes an explicit congratulations line above the embed for those users only. Disable it for in-card mentions without a notification. Discord permissions and user notification settings affect delivery. No member is notified by previewing.
+- [`branding/`](./branding/): High-resolution brand images (logos and banners) kept outside the frontend bundle.
+- [`data/`](./data/): Persistent runtime directory containing the SQLite databases (`demo.sqlite` and `oracle.sqlite`) and WAL files. Created automatically and excluded from version control.
+- [`dist/`](./dist/): Production frontend output generated by Vite and served directly by [`server.mjs`](./server.mjs). Excluded from version control.
+- [`public/`](./public/): Static SVG artwork and logo assets copied verbatim into the build, including fallback category art used when an event has no uploaded banner.
+- [`src/`](./src/): React/TypeScript frontend source, custom dropdown and calendar components, Discord preview card, podium editor, and stylesheet.
