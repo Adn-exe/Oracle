@@ -85,28 +85,32 @@ It supports a local **demo mode** with sample data and simulated posts, and a **
 
 ```text
 Oracle/
-├── branding/
-├── data/
-├── dist/
-├── public/
-├── src/
-├── .gitignore
-├── account.mjs
-├── artwork.mjs
-├── common.mjs
-├── discover.mjs
-├── index.html
-├── members.mjs
-├── oracle.test.mjs
-├── package-lock.json
-├── package.json
-├── podium.mjs
-├── presence.mjs
-├── seed.mjs
-├── server.mjs
-├── store.mjs
-├── tsconfig.json
-└── worker.mjs
+├── branding/            # High-resolution brand logos and banners
+├── data/                # Runtime SQLite databases (gitignored)
+├── dist/                # Vite production build output (gitignored)
+├── public/              # Static SVG artwork and logo assets
+├── src/                 # React & TypeScript dashboard source
+│
+├── server.mjs           # HTTP server, auth sessions, and API routes
+├── worker.mjs           # SQLite job queue and Discord REST delivery
+├── store.mjs            # Database schema, queries, and event mutations
+├── presence.mjs         # Discord Gateway WebSocket presence client
+├── members.mjs          # Discord guild member search and lookup
+├── discover.mjs         # Guild channel discovery and icon sync
+│
+├── common.mjs           # Shared lifecycle, schedule, and embed logic
+├── podium.mjs           # Result ranking and mention normalization
+├── account.mjs          # CLI helper to hash admin/viewer credentials
+├── artwork.mjs          # Category artwork helpers
+├── seed.mjs             # Demo-mode sample events and job seeding
+│
+├── oracle.test.mjs      # Automated tests (node:test)
+├── index.html           # Vite HTML entry
+├── package.json         # Scripts and dependencies
+├── package-lock.json    # Locked dependency tree
+├── tsconfig.json        # TypeScript compiler config
+├── README.md            # Project documentation
+└── .gitignore           # Ignored files and runtime directories
 ```
 
 | Directory | Purpose |
